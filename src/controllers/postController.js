@@ -103,6 +103,12 @@ exports.getPosts = async (req, res) => {
       .limit(limit)
       .lean();
 
+    for (const post of posts) {
+      for (const comment of post.comentarios || []) {
+        comment.parentId ??= null;
+      }
+    }
+
     const total = await Post.countDocuments(filters);
 
     // Log para debug
@@ -337,7 +343,11 @@ exports.addComment = async (req, res) => {
   try {
     const { id } = req.params;
     const { userId } = req.user;
-    const { texto } = req.body;
+    const { texto, parentId } = req.body;
+
+    if (parentId != null && !mongoose.isObjectIdOrHexString(parentId)) {
+      return res.status(400).json({ success: false, message: 'Comentário original inválido' });
+    }
 
     if (!texto || texto.trim() === '') {
       return res.status(400).json({
@@ -355,7 +365,15 @@ exports.addComment = async (req, res) => {
       });
     }
 
+    if (parentId != null) {
+      const parent = post.comentarios.id(parentId);
+      if (!parent || parent.parentId) {
+        return res.status(404).json({ success: false, message: 'Comentário original não encontrado' });
+      }
+    }
+
     const comentario = {
+      parentId: parentId ?? null,
       userId: userId,
       nome: req.body.autorNome || 'Usuário',
       texto: texto.trim()
@@ -403,6 +421,12 @@ exports.getUserPosts = async (req, res) => {
       .skip(skip)
       .limit(limit)
       .lean();
+
+    for (const post of posts) {
+      for (const comment of post.comentarios || []) {
+        comment.parentId ??= null;
+      }
+    }
 
     const total = await Post.countDocuments(filters);
 

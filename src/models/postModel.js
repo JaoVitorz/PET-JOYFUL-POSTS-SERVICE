@@ -1,6 +1,10 @@
 const mongoose = require('mongoose');
 
 const comentarioSchema = new mongoose.Schema({
+  parentId: {
+    type: mongoose.Schema.Types.ObjectId,
+    default: null
+  },
   userId: {
     type: mongoose.Schema.Types.ObjectId,
     required: true
